@@ -181,7 +181,18 @@ Si le compte n'existe pas encore :
 Cette option active les fonctionnalités d'Azure Data Lake Storage Gen2, notamment l'organisation des fichiers sous forme de répertoires et la gestion des accès au niveau des répertoires.
 
 <p align="center">
-  <img src="docs/images/step-01-storage-account.png" alt="Création du Storage Account" width="850"/>
+  <img src="docs/images/resource_groupe.png" alt="Création du   Resource Group" width="850"/>
+</p>
+<p align="center"><em>Figure 2 — Création du Resource Group</em></p>
+
+<p align="center">
+  <img src="docs/images/storage_account_search.png" alt="Création du Storage Account" width="850"/>
+</p>
+<p align="center">
+  <img src="docs/images/creation_st_account.png" alt="Création du Storage Account" width="850"/>
+</p>
+<p align="center">
+  <img src="docs/images/st_account_enable_hir.png" alt="Création du Storage Account" width="850"/>
 </p>
 <p align="center"><em>Figure 2 — Création du compte de stockage avec Hierarchical Namespace</em></p>
 
@@ -214,7 +225,14 @@ electricity-data/
 ```
 
 <p align="center">
-  <img src="docs/images/step-02-container.png" alt="Création du conteneur et chargement du CSV" width="850"/>
+  <img src="docs/images/search_container.png" alt="Création du conteneur et chargement du CSV" width="850"/>
+</p>
+<p align="center">
+  <img src="docs/images/creation_container.png" alt="Création du conteneur et chargement du CSV" width="850"/>
+</p>
+
+<p align="center">
+  <img src="docs/images/upload_datasetcsv.png" alt="Création du conteneur et chargement du CSV" width="850"/>
 </p>
 <p align="center"><em>Figure 3 — Conteneur electricity-data et fichier source</em></p>
 
@@ -224,14 +242,17 @@ electricity-data/
 2. Cliquer sur **Create**.
 3. Sélectionner l'abonnement.
 4. Choisir le Resource Group.
-5. Donner un nom à la Data Factory.
+5. Donner un nom à la Data Factory : **dt-factory-electricity**.
 6. Choisir une région compatible avec les contraintes de l'abonnement.
 7. Cliquer sur **Review + Create**.
 8. Attendre la fin du déploiement.
 9. Ouvrir la ressource et cliquer sur **Launch Studio**.
 
 <p align="center">
-  <img src="docs/images/step-03-data-factory.png" alt="Création de Data Factory" width="850"/>
+  <img src="docs/images/search_dt_factory.png" alt="Recherche de Data Factory" width="850"/>
+</p>
+<p align="center">
+  <img src="docs/images/create_dt_factory.png" alt="Création de Data Factory" width="850"/>
 </p>
 <p align="center"><em>Figure 4 — Création et ouverture d'Azure Data Factory</em></p>
 
@@ -240,7 +261,7 @@ electricity-data/
 Le Linked Service permet à Data Factory de communiquer avec le compte de stockage.
 
 Dans Azure Data Factory Studio :
-
+0. Ouvrir Resource  **Launch studio**.
 1. Ouvrir **Manage**.
 2. Sélectionner **Linked services**.
 3. Cliquer sur **New**.
@@ -258,7 +279,7 @@ Dans Azure Data Factory Studio :
 Cette vérification permet de s'assurer que Data Factory peut accéder au compte de stockage avant de configurer le transfert des données.
 
 <p align="center">
-  <img src="docs/images/step-04-linked-service.png" alt="Configuration du Linked Service" width="850"/>
+  <img src="docs/images/create_linked_servic.png" alt="Configuration du Linked Service" width="850"/>
 </p>
 <p align="center"><em>Figure 5 — Configuration de la connexion entre ADF et ADLS Gen2</em></p>
 
@@ -305,7 +326,7 @@ Il faut notamment vérifier :
 - La possibilité de lire le fichier sans erreur.
 
 <p align="center">
-  <img src="docs/images/step-05-source-dataset.png" alt="Dataset source" width="850"/>
+  <img src="docs/images/create_dataset_source.png" alt="Dataset source" width="850"/>
 </p>
 <p align="center"><em>Figure 6 — Configuration du Dataset source</em></p>
 
@@ -327,7 +348,7 @@ Nom du Dataset :
 `DS_Electricity_Raw`
 
 <p align="center">
-  <img src="docs/images/step-06-sink-dataset.png" alt="Dataset destination" width="850"/>
+  <img src="docs/images/create_dataset_dest.png" alt="Dataset destination" width="850"/>
 </p>
 <p align="center"><em>Figure 7 — Configuration du Dataset destination</em></p>
 
@@ -346,10 +367,16 @@ Nous allons maintenant relier la source à la destination.
 9. Vérifier les paramètres de lecture et d'écriture.
 
 Le pipeline doit contenir une activité Copy Data qui relie les deux datasets.
-
 <p align="center">
-  <img src="docs/images/step-07-copy-data.png" alt="Activité Copy Data" width="850"/>
+  <img src="docs/images/create_pipe_copy_data.png" alt="Activité Copy Data" width="850"/>
 </p>
+<p align="center">
+  <img src="docs/images/source_destination.png" alt="Activité Copy Data" width="850"/>
+</p>
+<p align="center">
+  <img src="docs/images/sink_destination.png" alt="Activité Copy Data" width="850"/>
+</p>
+
 <p align="center"><em>Figure 8 — Configuration de l'activité Copy Data</em></p>
 
 ## 1.9 Publier et exécuter le pipeline
@@ -368,7 +395,10 @@ Le statut `Succeeded` indique que l'exécution s'est terminée avec succès.
 **Résultat attendu :** le fichier `electricity_raw.csv` doit être présent dans le stockage de destination.
 
 <p align="center">
-  <img src="docs/images/step-08-adf-execution.png" alt="Exécution réussie du pipeline" width="850"/>
+  <img src="docs/images/publish_pipe.png" alt="Activité Copy Data" width="850"/>
+</p>
+<p align="center">
+  <img src="docs/images/pipe_run.png" alt="Activité Copy Data" width="850"/>
 </p>
 <p align="center"><em>Figure 9 — Résultat de l'exécution du pipeline d'ingestion</em></p>
 
@@ -456,7 +486,7 @@ raw/2026/11/27/
 Le fichier CSV sera ensuite stocké dans ce répertoire.
 
 <p align="center">
-  <img src="docs/images/step-09-raw-structure.png" alt="Organisation des dossiers Raw" width="850"/>
+  <img src="docs/images/raw_strucure.png" alt="Organisation des dossiers Raw" width="850"/>
 </p>
 <p align="center"><em>Figure 10 — Organisation des données dans la zone Raw</em></p>
 
@@ -498,7 +528,7 @@ Le nom du fichier peut être conservé séparément dans le Dataset destination.
 **Attention :** si le même nom de fichier est utilisé pour plusieurs exécutions le même jour, il faut définir une politique d'écrasement ou utiliser un nom de fichier unique pour éviter de perdre une ingestion précédente.
 
 <p align="center">
-  <img src="docs/images/step-10-dynamic-partition.png" alt="Expression dynamique ADF" width="850"/>
+  <img src="docs/images/expression_dynamic.png" alt="Expression dynamique ADF" width="850"/>
 </p>
 <p align="center"><em>Figure 11 — Configuration dynamique du répertoire de destination</em></p>
 
@@ -543,7 +573,7 @@ Il permet notamment de gérer :
 3. Cliquer sur **Create**.
 4. Sélectionner l'abonnement.
 5. Choisir le Resource Group.
-6. Donner un nom au Workspace.
+6. Donner un nom au Workspace : **Az_ML_Electricity** .
 7. Sélectionner une région compatible.
 8. Vérifier les ressources associées.
 9. Cliquer sur **Review + Create**.
@@ -551,7 +581,13 @@ Il permet notamment de gérer :
 11. Ouvrir le Workspace dans Azure ML Studio.
 
 <p align="center">
-  <img src="docs/images/step-11-azure-ml-workspace.png" alt="Workspace Azure ML" width="850"/>
+  <img src="docs/images/search_az_ml.png" alt="Workspace Azure ML" width="850"/>
+</p>
+<p align="center">
+  <img src="docs/images/create_az_ml.png" alt="Workspace Azure ML" width="850"/>
+</p>
+<p align="center">
+  <img src="docs/images/AZ_ML_Electricity.png" alt="Workspace Azure ML" width="850"/>
 </p>
 <p align="center"><em>Figure 12 — Création du Workspace Azure Machine Learning</em></p>
 
@@ -602,7 +638,7 @@ Pour un accès en lecture aux fichiers, le rôle Azure RBAC `Storage Blob Data R
 **Important :** le rôle attribué doit correspondre à l'identité réellement utilisée par le Datastore. Il faut également vérifier les éventuelles restrictions réseau et les autorisations de l'espace de noms hiérarchique.
 
 <p align="center">
-  <img src="docs/images/step-12-datastore.png" alt="Configuration du Datastore" width="850"/>
+  <img src="docs/images/create_datastore.png" alt="Configuration du Datastore" width="850"/>
 </p>
 <p align="center"><em>Figure 13 — Connexion entre Azure ML et ADLS Gen2 via le Datastore</em></p>
 
@@ -627,7 +663,7 @@ Il est utilisé pour lancer les composants et les tâches du pipeline sans dépe
 | Paramètre | Valeur |
 |---|---|
 | Nom | `cpu-electricity-cluster` |
-| Taille de VM | `Standard_E4s_v2` |
+| Taille de VM | `Standard_DS3_v2` |
 | Nombre de cœurs | 4 |
 | Mémoire | 8 Go |
 | Minimum de nœuds | 0 |
@@ -655,7 +691,10 @@ Après une période d'inactivité de 120 secondes, le cluster peut redescendre �
 Il permet d'exécuter les traitements sur une ressource Cloud dédiée et de séparer l'environnement de calcul de l'environnement de développement local.
 
 <p align="center">
-  <img src="docs/images/step-13-compute-cluster.png" alt="Compute Cluster" width="850"/>
+  <img src="docs/images/create_cluster.png" alt="Compute Cluster" width="850"/>
+</p>
+<p align="center">
+  <img src="docs/images/compute_cluster.png" alt="Compute Cluster" width="850"/>
 </p>
 <p align="center"><em>Figure 14 — Configuration du cluster de calcul Azure ML</em></p>
 
@@ -762,7 +801,10 @@ paths/raw/2026/11/27/electricity_raw.csv
 Le Data Asset doit pointer vers le Datastore et le fichier réellement utilisés dans le projet.
 
 <p align="center">
-  <img src="docs/images/step-15-data-asset-details.png" alt="Détails du Data Asset" width="850"/>
+  <img src="docs/images/create_data_asset.png" alt="Détails du Data Asset" width="850"/>
+</p>
+<p align="center">
+  <img src="docs/images/data_asset_config.png" alt="Détails du Data Asset" width="850"/>
 </p>
 <p align="center"><em>Figure 16 — Détails et emplacement du Data Asset enregistré</em></p>
 
@@ -825,7 +867,7 @@ Dans ce projet, le pipeline utilisé est un pipeline **Custom (v2)**.
 Il est important de distinguer Designer classique et les pipelines personnalisés v2 : leurs composants et leurs modes de gestion des données ne sont pas identiques.
 
 <p align="center">
-  <img src="docs/images/step-16-new-pipeline.png" alt="Création du pipeline" width="850"/>
+  <img src="docs/images/create_pipeline.png" alt="Création du pipeline" width="850"/>
 </p>
 <p align="center"><em>Figure 17 — Création d'un nouveau pipeline Azure ML</em></p>
 
@@ -841,7 +883,7 @@ Le Data Asset créé à l'étape précédente constitue la source de données du
 Le Data Asset permet de fournir le fichier CSV aux composants qui vont effectuer les traitements.
 
 <p align="center">
-  <img src="docs/images/step-17-add-data-asset.png" alt="Ajout du Data Asset" width="850"/>
+  <img src="docs/images/add_data_asset.png" alt="Ajout du Data Asset" width="850"/>
 </p>
 <p align="center"><em>Figure 18 — Ajout du Data Asset dans le pipeline</em></p>
 
