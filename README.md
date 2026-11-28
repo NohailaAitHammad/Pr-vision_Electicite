@@ -1,12 +1,12 @@
 # ⚡ Prévision de la consommation électrique
-### De l'ingestion des données à la création d'un pipeline Machine Learning sur Microsoft Azure
+### De l'ingestion des données à un pipeline Machine Learning end-to-end sur Microsoft Azure
 
 <p align="center">
   <img src="https://img.shields.io/badge/Cloud-Microsoft%20Azure-0078D4?logo=microsoftazure" />
   <img src="https://img.shields.io/badge/Data%20Engineering-Azure%20Data%20Factory-blue" />
   <img src="https://img.shields.io/badge/Storage-ADLS%20Gen2-0089D6" />
-  <img src="https://img.shields.io/badge/Machine%20Learning-Azure%20ML-orange" />
-  <img src="https://img.shields.io/badge/Status-En%20cours-yellow" />
+  <img src="https://img.shields.io/badge/Machine%20Learning-Azure%20ML%20Designer-orange" />
+  <img src="https://img.shields.io/badge/RGPD-North%20Europe-green" />
 </p>
 
 ---
@@ -15,108 +15,91 @@
 
 ## 1.1 Contexte
 
-La consommation électrique est une donnée importante pour la gestion des réseaux énergétiques, l'optimisation des ressources et la planification de la production d'électricité.
+La consommation électrique est une donnée clé pour la gestion des réseaux énergétiques, l'optimisation des ressources et la planification de la production.
 
-L'objectif de ce projet est de développer une solution de prévision de la consommation électrique en utilisant des techniques de Machine Learning et les services Cloud de Microsoft Azure.
+Ce projet, réalisé en tant que développeur IA dans une entreprise fintech, consiste à concevoir un **pipeline end-to-end de données et de Machine Learning sur Microsoft Azure** pour prévoir la consommation électrique, dans le respect du **RGPD**.
 
-Le projet suit une approche **End-to-End**, depuis l'ingestion des données jusqu'à la préparation d'un pipeline de traitement et au développement des modèles prédictifs.
+La **Phase 1** (exploration et modélisation avec Python) est documentée dans le notebook du dépôt. Ce document décrit la **Phase 2 : la mise en place du pipeline sur Azure**.
 
 ## 1.2 Objectifs
 
-- Automatiser l'ingestion des données avec Azure Data Factory.
-- Organiser les données dans Azure Data Lake Storage Gen2.
-- Configurer un environnement de travail avec Azure Machine Learning.
-- Préparer les données pour leur exploitation par les modèles de Machine Learning.
-- Construire un pipeline de traitement dans Azure ML Designer.
-- Développer et évaluer des modèles de prévision de séries temporelles.
-- Mettre en place un processus reproductible et évolutif.
+- Automatiser l'ingestion des données avec **Azure Data Factory**.
+- Organiser les données dans **Azure Data Lake Storage Gen2** (zone `raw` horodatée).
+- Configurer **Azure Machine Learning** (workspace, datastore, compute cluster).
+- Construire dans **Azure ML Designer** un pipeline de nettoyage, de feature engineering, d'entraînement et d'évaluation.
+- **Enregistrer le modèle** et créer un **pipeline d'inférence temps réel**.
+- Garantir un processus reproductible, sécurisé et conforme au RGPD.
 
 ## 1.3 Technologies utilisées
 
 | Technologie | Utilisation |
 |---|---|
-| Microsoft Azure | Infrastructure Cloud |
-| Azure Data Factory | Ingestion et orchestration des données |
+| Microsoft Azure (région **North Europe**) | Infrastructure Cloud |
+| Azure Data Factory | Ingestion et orchestration |
 | Azure Data Lake Storage Gen2 | Stockage des données |
-| Azure Machine Learning | Développement et exécution des pipelines ML |
-| Python | Traitement et analyse des données |
-| Pandas | Manipulation des données |
-| Scikit-learn | Préparation et modélisation |
+| Azure Machine Learning + Designer | Prétraitement, entraînement, évaluation |
+| Python, Pandas, Scikit-learn | Phase 1 et scripts du pipeline |
+| SDK Python Azure ML v2 | Bonus |
 | Git & GitHub | Gestion du code et documentation |
+
+## 1.4 Jeu de données
+
+Fichier CSV horaire de consommation électrique (`dataset_electric.csv`) :
+
+| Colonne | Type | Description |
+|---|---|---|
+| `Datetime` | datetime | Horodatage de la mesure (pas horaire) |
+| `PJME_MW` | float | Consommation électrique en mégawatts (**variable cible**) |
 
 ---
 
 # 🏗️ 2. Architecture globale
 
-Le projet est organisé autour de plusieurs services Azure qui interviennent à différentes étapes du cycle de vie des données.
-
 <p align="center">
   <img src="docs/images/01-project-architecture.png" alt="Architecture globale du projet" width="900"/>
 </p>
-
 <p align="center"><em>Figure 1 — Architecture globale de la solution de prévision électrique</em></p>
 
 ## 2.1 Flux général
 
 ```text
-              Dataset CSV
-                   |
-                   ▼
-          Azure Data Factory
-             Copy Data
-                   |
-                   ▼
-        Azure Data Lake Storage
-                Gen2
-                   |
-                   ▼
-              /raw/
-           YYYY/MM/DD/
-                   |
-                   ▼
-       Azure Machine Learning
-                   |
-          ┌────────┴────────┐
-          ▼                 ▼
-       Datastore          Data Asset
-          │                 │
-          └────────┬────────┘
-                   ▼
-           Azure ML Designer
-                   |
-                   ▼
-             Data Profiling
-                   |
-                   ▼
-          Data Cleaning
-                   |
-                   ▼
-         Data Validation
-                   |
-                   ▼
-        Feature Engineering
-                   |
-                   ▼
-        Machine Learning
-                   |
-                   ▼
-        Model Evaluation
-                   |
-                   ▼
-       Electricity Forecasting
+ Dataset CSV
+      |
+      ▼
+ Azure Data Factory (Copy Data)
+      |
+      ▼
+ ADLS Gen2  ──►  /raw/YYYY/MM/DD/electricity_raw.csv
+      |
+      ▼
+ Azure ML : Datastore ──► Data Asset
+      |
+      ▼
+ Azure ML Designer (pipeline d'entraînement)
+   Summarize Data
+   Clean Missing Data ► Remove Duplicate Rows ► Edit Metadata
+   Execute Python Script (features) ► Select Columns
+   Execute Python Script (tri chronologique) ► Split Data (80/20)
+   Linear Regression ► Train Model ► Score Model ► Evaluate Model
+      |
+      ▼
+ Enregistrement du modèle (forecastingmodelv1)
+      |
+      ▼
+ Pipeline d'inférence temps réel
 ```
 
-## 2.2 Comprendre les différentes couches
+## 2.2 Les couches de la solution
 
 | Couche | Service | Responsabilité |
 |---|---|---|
 | Ingestion | Azure Data Factory | Récupérer et transférer les données |
 | Stockage | ADLS Gen2 | Conserver les données brutes |
 | Accès aux données | Azure ML Datastore | Connecter Azure ML au stockage |
-| Gestion des données | Azure ML Data Asset | Référencer les datasets |
-| Calcul | Azure ML Compute | Exécuter les traitements |
-| Orchestration ML | Azure ML Designer | Organiser les composants |
-| Modélisation | Scikit-learn | Entraîner et évaluer les modèles |
+| Gestion des données | Azure ML Data Asset | Référencer le dataset |
+| Calcul | Azure ML Compute Cluster | Exécuter les traitements |
+| Orchestration ML | Azure ML Designer | Enchaîner les composants |
+| Modélisation | Linear Regression | Prévoir la consommation |
 
 ---
 
@@ -126,127 +109,72 @@ Le projet est organisé autour de plusieurs services Azure qui interviennent à 
 
 ## 🎯 Objectif
 
-L'objectif de cette étape est de mettre en place un processus automatisé permettant de récupérer les fichiers CSV depuis leur emplacement source et de les transférer vers Azure Data Lake Storage Gen2.
+Mettre en place un processus automatisé qui récupère le fichier CSV depuis sa source et le copie dans **Azure Data Lake Storage Gen2** à l'aide de l'activité **Copy Data**.
 
-Pour cela, nous allons utiliser Azure Data Factory et son activité **Copy Data**.
+## 1.1 Notions importantes
 
-## 1.1 Comprendre les notions importantes
-
-### Qu'est-ce qu'Azure Data Factory ?
-
-Azure Data Factory (ADF) est un service Cloud permettant de créer, planifier et exécuter des flux de déplacement et de transformation de données.
-
-Dans ce projet, ADF joue le rôle de service d'ingestion.
-
-### Qu'est-ce qu'une activité Copy Data ?
-
-Copy Data est une activité qui permet de transférer des données d'une source vers une destination.
-
-Elle possède deux éléments essentiels :
-
-- **Source :** emplacement depuis lequel les données sont récupérées.
-- **Sink :** emplacement vers lequel les données sont transférées.
-
-### Qu'est-ce qu'un Linked Service ?
-
-Un Linked Service représente une connexion vers une ressource externe.
-
-Exemple : connexion entre Azure Data Factory et un compte de stockage Azure.
-
-### Qu'est-ce qu'un Dataset ?
-
-Dans Azure Data Factory, un Dataset décrit la structure et l'emplacement des données utilisées par une activité.
-
-Il ne contient pas nécessairement les données elles-mêmes.
+- **Azure Data Factory (ADF)** : service Cloud pour créer, planifier et exécuter des flux de données. Il joue ici le rôle de service d'ingestion.
+- **Copy Data** : activité qui transfère des données d'une **source** vers une destination (**sink**).
+- **Linked Service** : connexion vers une ressource externe (ici le compte de stockage).
+- **Dataset** : description de la structure et de l'emplacement des données (il ne contient pas les données elles-mêmes).
 
 ## 1.2 Préparer le compte de stockage
 
-Avant de créer le pipeline, il faut disposer d'un compte de stockage Azure compatible avec ADLS Gen2.
-
-Si le compte n'existe pas encore :
-
 1. Ouvrir le [portail Azure](https://portal.azure.com).
-2. Rechercher **Storage accounts**.
-3. Cliquer sur **Create**.
-4. Sélectionner l'abonnement Azure.
-5. Choisir le Resource Group du projet.
-6. Définir un nom unique pour le compte.
-7. Sélectionner une région autorisée par l'abonnement.
-8. Choisir les paramètres de redondance adaptés au projet.
-9. Dans l'onglet **Advanced**, activer **Enable hierarchical namespace**.
-10. Vérifier la configuration puis cliquer sur **Review + Create**.
+2. Rechercher **Storage accounts** → **Create**.
+3. Sélectionner l'abonnement et le **Resource Group** du projet.
+4. Définir un nom unique pour le compte.
+5. Région : **North Europe**.
+6. Redondance : **LRS** (suffisante pour le projet).
+7. Dans l'onglet **Advanced**, activer **Enable hierarchical namespace**.
+8. **Review + Create**.
 
-**Pourquoi activer Hierarchical Namespace ?**
-
-Cette option active les fonctionnalités d'Azure Data Lake Storage Gen2, notamment l'organisation des fichiers sous forme de répertoires et la gestion des accès au niveau des répertoires.
+**Pourquoi activer Hierarchical Namespace ?** Cette option active les fonctionnalités d'**Azure Data Lake Storage Gen2** : organisation en répertoires réels et gestion des accès au niveau des dossiers.
 
 <p align="center">
-  <img src="docs/images/resource_groupe.png" alt="Création du   Resource Group" width="850"/>
+  <img src="docs/images/resource_groupe.png" alt="Création du Resource Group" width="850"/>
 </p>
 <p align="center"><em>Figure 2 — Création du Resource Group</em></p>
 
 <p align="center">
-  <img src="docs/images/storage_account_search.png" alt="Création du Storage Account" width="850"/>
+  <img src="docs/images/storage_account_search.png" alt="Recherche du Storage Account" width="850"/>
 </p>
 <p align="center">
   <img src="docs/images/creation_st_account.png" alt="Création du Storage Account" width="850"/>
 </p>
 <p align="center">
-  <img src="docs/images/st_account_enable_hir.png" alt="Création du Storage Account" width="850"/>
+  <img src="docs/images/st_account_enable_hir.png" alt="Hierarchical namespace" width="850"/>
 </p>
-<p align="center"><em>Figure 2 — Création du compte de stockage avec Hierarchical Namespace</em></p>
+<p align="center"><em>Figure 3 — Création du compte de stockage avec Hierarchical Namespace</em></p>
 
-## 1.3 Créer le conteneur de stockage
+## 1.3 Créer le conteneur et charger le fichier source
 
-Après la création du Storage Account :
-
-1. Ouvrir le compte de stockage.
-2. Accéder à **Data storage → Containers**.
-3. Cliquer sur **+ Container**.
-4. Définir le nom : `electricity-data`.
-5. Conserver le niveau d'accès privé.
-6. Valider la création.
-
-Le conteneur représente l'espace principal dans lequel seront organisées les données du projet.
-
-### Charger le fichier source
-
-1. Ouvrir le conteneur `electricity-data`.
-2. Cliquer sur **Upload**.
-3. Sélectionner le fichier CSV source.
-4. Vérifier que le fichier apparaît dans le conteneur.
-
-Exemple :
+1. Ouvrir le compte de stockage → **Data storage → Containers**.
+2. **+ Container**, nom : `electricity-data`, accès **privé**.
+3. Ouvrir le conteneur → **Upload** → sélectionner `dataset_electric.csv`.
 
 ```text
 electricity-data/
-│
 └── dataset_electric.csv
 ```
 
 <p align="center">
-  <img src="docs/images/search_container.png" alt="Création du conteneur et chargement du CSV" width="850"/>
+  <img src="docs/images/search_container.png" alt="Recherche du conteneur" width="850"/>
 </p>
 <p align="center">
-  <img src="docs/images/creation_container.png" alt="Création du conteneur et chargement du CSV" width="850"/>
+  <img src="docs/images/creation_container.png" alt="Création du conteneur" width="850"/>
 </p>
-
 <p align="center">
-  <img src="docs/images/upload_datasetcsv.png" alt="Création du conteneur et chargement du CSV" width="850"/>
+  <img src="docs/images/upload_datasetcsv.png" alt="Chargement du CSV" width="850"/>
 </p>
-<p align="center"><em>Figure 3 — Conteneur electricity-data et fichier source</em></p>
+<p align="center"><em>Figure 4 — Conteneur electricity-data et fichier source</em></p>
 
 ## 1.4 Créer Azure Data Factory
 
-1. Dans le portail Azure, rechercher **Data factories**.
-2. Cliquer sur **Create**.
-3. Sélectionner l'abonnement.
-4. Choisir le Resource Group.
-5. Donner un nom à la Data Factory : **dt-factory-electricity**.
-6. Choisir une région compatible avec les contraintes de l'abonnement.
-7. Cliquer sur **Review + Create**.
-8. Attendre la fin du déploiement.
-9. Ouvrir la ressource et cliquer sur **Launch Studio**.
+1. Rechercher **Data factories** → **Create**.
+2. Abonnement, Resource Group, nom : **dt-factory-electricity**.
+3. Région : **North Europe**, version **V2**.
+4. **Review + Create**, puis ouvrir la ressource et cliquer sur **Launch Studio**.
 
 <p align="center">
   <img src="docs/images/search_dt_factory.png" alt="Recherche de Data Factory" width="850"/>
@@ -254,60 +182,33 @@ electricity-data/
 <p align="center">
   <img src="docs/images/create_dt_factory.png" alt="Création de Data Factory" width="850"/>
 </p>
-<p align="center"><em>Figure 4 — Création et ouverture d'Azure Data Factory</em></p>
+<p align="center"><em>Figure 5 — Création et ouverture d'Azure Data Factory</em></p>
 
 ## 1.5 Configurer le Linked Service
 
-Le Linked Service permet à Data Factory de communiquer avec le compte de stockage.
+Dans Data Factory Studio → **Manage → Linked services → New** :
 
-Dans Azure Data Factory Studio :
-0. Ouvrir Resource  **Launch studio**.
-1. Ouvrir **Manage**.
-2. Sélectionner **Linked services**.
-3. Cliquer sur **New**.
-4. Rechercher **Azure Data Lake Storage Gen2**.
-5. Sélectionner le connecteur.
-6. Donner le nom `LS_ADLS_Electricity`.
-7. Sélectionner le compte de stockage.
-8. Choisir une méthode d'authentification adaptée.
-9. Configurer les informations d'authentification.
-10. Cliquer sur **Test connection**.
-11. Si le test réussit, cliquer sur **Create**.
+1. Choisir **Azure Data Lake Storage Gen2**.
+2. Nom : `LS_ADLS_Electricity`.
+3. Authentification : **identité managée (System-assigned)** de la Data Factory (recommandé, aucun secret à stocker).
+4. Sélectionner le compte de stockage.
+5. **Test connection** puis **Create**.
 
-**Pourquoi tester la connexion ?**
-
-Cette vérification permet de s'assurer que Data Factory peut accéder au compte de stockage avant de configurer le transfert des données.
+> 🔐 **Permission requise :** l'identité managée de la Data Factory doit avoir le rôle **Storage Blob Data Contributor** sur le compte de stockage (voir la section 4 « Permissions »). Sinon le test de connexion échoue en 403.
 
 <p align="center">
   <img src="docs/images/create_linked_servic.png" alt="Configuration du Linked Service" width="850"/>
 </p>
-<p align="center"><em>Figure 5 — Configuration de la connexion entre ADF et ADLS Gen2</em></p>
+<p align="center"><em>Figure 6 — Connexion entre ADF et ADLS Gen2</em></p>
 
 ## 1.6 Créer le Dataset source
 
-Le Dataset source décrit le fichier CSV à lire.
+1. **Author → Datasets → New dataset** → **Azure Data Lake Storage Gen2** → **DelimitedText**.
+2. Nom : `DS_Electricity_Source`, Linked Service : `LS_ADLS_Electricity`.
+3. Fichier : `electricity-data/dataset_electric.csv`.
+4. Activer **First row as header**, séparateur virgule `,`.
 
-1. Dans **Author**, ouvrir **Datasets**.
-2. Cliquer sur **New dataset**.
-3. Choisir **Azure Data Lake Storage Gen2**.
-4. Sélectionner le format **DelimitedText**.
-5. Cliquer sur Continue.
-6. Sélectionner le Linked Service `LS_ADLS_Electricity`.
-7. Choisir le conteneur `electricity-data`.
-8. Sélectionner le fichier `dataset_electric.csv`.
-9. Activer **First row as header**.
-10. Vérifier le séparateur de colonnes, par exemple la virgule `,`.
-11. Cliquer sur **OK**.
-
-Nom du Dataset :
-
-`DS_Electricity_Source`
-
-### Vérifier la structure du CSV
-
-Le fichier doit être lisible et présenter les colonnes attendues.
-
-Exemple :
+Structure attendue :
 
 | Datetime | PJME_MW |
 |---|---:|
@@ -315,102 +216,61 @@ Exemple :
 | 2002-01-01 02:00:00 | 29133 |
 | 2002-01-01 03:00:00 | 28290 |
 
-Les valeurs ci-dessus illustrent uniquement la structure attendue.
-
-Il faut notamment vérifier :
-
-- La présence des en-têtes.
-- Le séparateur utilisé.
-- Le format des dates.
-- Le format des valeurs numériques.
-- La possibilité de lire le fichier sans erreur.
+**Validation du format et de la structure :** vérifier la présence des en-têtes, le séparateur, le format des dates, le format numérique et la lisibilité du fichier (bouton **Preview data** et **Import schema**).
 
 <p align="center">
   <img src="docs/images/create_dataset_source.png" alt="Dataset source" width="850"/>
 </p>
-<p align="center"><em>Figure 6 — Configuration du Dataset source</em></p>
+<p align="center"><em>Figure 7 — Dataset source</em></p>
 
 ## 1.7 Créer le Dataset destination
 
-Le Dataset destination représente l'emplacement dans lequel les données copiées seront enregistrées.
-
-1. Créer un nouveau Dataset.
-2. Choisir **Azure Data Lake Storage Gen2**.
-3. Sélectionner **DelimitedText**.
-4. Utiliser le Linked Service `LS_ADLS_Electricity`.
-5. Sélectionner le conteneur `electricity-data`.
-6. Configurer le répertoire de destination : `raw`.
-7. Définir le nom du fichier : `electricity_raw.csv`.
-8. Vérifier le séparateur et les paramètres du fichier.
-
-Nom du Dataset :
-
-`DS_Electricity_Raw`
+1. Nouveau Dataset **ADLS Gen2 → DelimitedText**, nom `DS_Electricity_Raw`.
+2. Conteneur `electricity-data`, répertoire `raw`, fichier `electricity_raw.csv`.
+3. **First row as header** activé.
 
 <p align="center">
   <img src="docs/images/create_dataset_dest.png" alt="Dataset destination" width="850"/>
 </p>
-<p align="center"><em>Figure 7 — Configuration du Dataset destination</em></p>
+<p align="center"><em>Figure 8 — Dataset destination</em></p>
 
 ## 1.8 Créer le pipeline d'ingestion
 
-Nous allons maintenant relier la source à la destination.
+1. **Author → + → Pipeline**, nom `PL_Electricity_Ingestion`.
+2. Glisser l'activité **Copy data**.
+3. Onglet **Source** : `DS_Electricity_Source`. Onglet **Sink** : `DS_Electricity_Raw`.
+4. Onglet **Mapping** : **Import schemas** pour contrôler les deux colonnes.
 
-1. Dans **Author**, cliquer sur **+**.
-2. Sélectionner **Pipeline**.
-3. Donner le nom `PL_Electricity_Ingestion`.
-4. Rechercher l'activité **Copy Data**.
-5. Glisser cette activité dans le canvas.
-6. Ouvrir l'activité.
-7. Dans l'onglet **Source**, sélectionner `DS_Electricity_Source`.
-8. Dans l'onglet **Sink**, sélectionner `DS_Electricity_Raw`.
-9. Vérifier les paramètres de lecture et d'écriture.
-
-Le pipeline doit contenir une activité Copy Data qui relie les deux datasets.
 <p align="center">
   <img src="docs/images/create_pipe_copy_data.png" alt="Activité Copy Data" width="850"/>
 </p>
 <p align="center">
-  <img src="docs/images/source_destination.png" alt="Activité Copy Data" width="850"/>
+  <img src="docs/images/source_destination.png" alt="Onglet Source" width="850"/>
 </p>
 <p align="center">
-  <img src="docs/images/sink_destination.png" alt="Activité Copy Data" width="850"/>
+  <img src="docs/images/sink_destination.png" alt="Onglet Sink" width="850"/>
 </p>
+<p align="center"><em>Figure 9 — Configuration de l'activité Copy Data</em></p>
 
-<p align="center"><em>Figure 8 — Configuration de l'activité Copy Data</em></p>
+## 1.9 Publier et exécuter
 
-## 1.9 Publier et exécuter le pipeline
-
-Avant l'exécution :
-
-1. Cliquer sur **Validate** pour vérifier la configuration.
-2. Corriger les erreurs éventuelles.
-3. Cliquer sur **Publish All**.
-4. Cliquer sur **Add Trigger → Trigger Now** pour lancer le pipeline immédiatement.
-5. Accéder à **Monitor**.
-6. Vérifier le statut de l'exécution.
-
-Le statut `Succeeded` indique que l'exécution s'est terminée avec succès.
-
-**Résultat attendu :** le fichier `electricity_raw.csv` doit être présent dans le stockage de destination.
+1. **Validate** → **Publish all**.
+2. **Add trigger → Trigger now**.
+3. **Monitor** → vérifier le statut **Succeeded**.
 
 <p align="center">
-  <img src="docs/images/publish_pipe.png" alt="Activité Copy Data" width="850"/>
+  <img src="docs/images/publish_pipe.png" alt="Publication du pipeline" width="850"/>
 </p>
 <p align="center">
-  <img src="docs/images/pipe_run.png" alt="Activité Copy Data" width="850"/>
+  <img src="docs/images/pipe_run.png" alt="Exécution du pipeline" width="850"/>
 </p>
-<p align="center"><em>Figure 9 — Résultat de l'exécution du pipeline d'ingestion</em></p>
+<p align="center"><em>Figure 10 — Exécution réussie du pipeline d'ingestion</em></p>
 
 ### ✅ Critères de validation de l'étape 1
 
-- Le compte de stockage est créé.
-- Le conteneur `electricity-data` existe.
-- Le fichier CSV source est accessible.
-- Le Linked Service est opérationnel.
-- Les deux Datasets sont correctement configurés.
-- Le pipeline contient l'activité Copy Data.
-- L'exécution du pipeline est réussie.
+- Le compte ADLS Gen2 et le conteneur `electricity-data` existent.
+- Le Linked Service et les deux Datasets sont opérationnels.
+- Le pipeline Copy Data s'exécute avec le statut `Succeeded`.
 - Le fichier de sortie est présent dans ADLS Gen2.
 
 ---
@@ -419,23 +279,13 @@ Le statut `Succeeded` indique que l'exécution s'est terminée avec succès.
 
 ## 🎯 Objectif
 
-L'objectif est d'organiser les données dans une structure claire et évolutive, en séparant les données brutes des données qui seront transformées ultérieurement.
+Organiser les données dans une structure claire, en séparant les données brutes (non modifiées) des données transformées, avec un horodatage par date d'ingestion.
 
-Nous allons utiliser une organisation basée sur la date d'ingestion.
-
-## 2.1 Comprendre la structure Raw
-
-Dans une architecture Data Lake, le dossier `raw` représente la zone de conservation des données originales.
-
-Les données de cette zone doivent être conservées sans modification afin de préserver une référence fiable aux fichiers reçus.
-
-La structure demandée est :
+## 2.1 Structure `raw`
 
 ```text
 electricity-data/
-│
 ├── dataset_electric.csv
-│
 └── raw/
     └── 2026/
         └── 11/
@@ -443,102 +293,54 @@ electricity-data/
                 └── electricity_raw.csv
 ```
 
-### Pourquoi organiser les données par date ?
+La zone `raw` conserve les données **telles que reçues** : elles ne sont jamais modifiées, ce qui garantit la traçabilité et la reproductibilité.
 
-Cette organisation permet :
+**Pourquoi partitionner par date ?** Conserver l'historique des ingestions, distinguer les exécutions, retrouver facilement un fichier et préparer les traitements automatisés.
 
-- De conserver l'historique des ingestions.
-- De distinguer les différentes exécutions.
-- De faciliter la recherche des fichiers.
-- De préparer une architecture adaptée aux traitements automatisés.
-- D'éviter de mélanger les données provenant de différentes périodes d'ingestion.
+## 2.2 Date d'ingestion et date métier
 
-## 2.2 Distinguer date d'ingestion et date métier
+- **Date d'ingestion** : date du chargement dans le Data Lake → utilisée pour `/raw/YYYY/MM/DD/`.
+- **Date métier** : la colonne `Datetime` des données (moment de la consommation).
 
-Il est important de ne pas confondre deux notions.
+## 2.3 Création des répertoires
 
-**Date d'ingestion :** date à laquelle le fichier est chargé dans le Data Lake.
-
-**Date métier :** date contenue dans les données, ici la colonne `Datetime`, qui représente le moment de consommation électrique.
-
-Par exemple, un fichier peut être ingéré le 27 novembre alors qu'il contient des mesures datant de plusieurs années.
-
-La partition `/raw/YYYY/MM/DD/` doit ici représenter la date d'ingestion.
-
-## 2.3 Créer la structure des répertoires
-
-Dans Azure Storage :
-
-1. Ouvrir le conteneur `electricity-data`.
-2. Cliquer sur **Add directory**.
-3. Créer le dossier `raw`.
-4. Ouvrir `raw`.
-5. Créer le dossier correspondant à l'année.
-6. Créer le sous-dossier correspondant au mois.
-7. Créer le sous-dossier correspondant au jour.
-
-Exemple :
-
-```text
-raw/2026/11/27/
-```
-
-Le fichier CSV sera ensuite stocké dans ce répertoire.
+Conteneur `electricity-data` → **Add directory** → `raw`, puis `2026`, `11`, `27`.
 
 <p align="center">
   <img src="docs/images/raw_strucure.png" alt="Organisation des dossiers Raw" width="850"/>
 </p>
-<p align="center"><em>Figure 10 — Organisation des données dans la zone Raw</em></p>
+<p align="center"><em>Figure 11 — Organisation des données dans la zone Raw</em></p>
 
-## 2.4 Automatiser la création des partitions avec ADF
+## 2.4 Automatiser les partitions avec ADF
 
-Au lieu de créer manuellement les dossiers à chaque exécution, nous pouvons utiliser une expression dynamique dans Azure Data Factory.
-
-Dans le Dataset destination :
-
-1. Ouvrir le pipeline `PL_Electricity_Ingestion`.
-2. Sélectionner l'activité Copy Data.
-3. Accéder à la configuration du Sink.
-4. Modifier le chemin du répertoire de destination en mode dynamique.
-5. Utiliser l'expression suivante :
+Dans l'activité Copy Data, onglet **Sink**, répertoire en **contenu dynamique** :
 
 ```text
 @concat('raw/', formatDateTime(utcNow(), 'yyyy/MM/dd'))
 ```
 
-### Comprendre l'expression
-
 | Élément | Signification |
 |---|---|
-| `utcNow()` | Récupère la date et l'heure actuelles en UTC |
+| `utcNow()` | Date et heure actuelles (UTC) |
 | `formatDateTime()` | Formate la date |
-| `yyyy` | Année |
-| `MM` | Mois |
-| `dd` | Jour |
-| `concat()` | Assemble les différentes parties du chemin |
+| `yyyy` / `MM` / `dd` | Année / mois / jour |
+| `concat()` | Assemble le chemin |
 
-Exemple de résultat :
+Résultat : `raw/2026/11/27/`.
 
-```text
-raw/2026/11/27/
-```
-
-Le nom du fichier peut être conservé séparément dans le Dataset destination.
-
-**Attention :** si le même nom de fichier est utilisé pour plusieurs exécutions le même jour, il faut définir une politique d'écrasement ou utiliser un nom de fichier unique pour éviter de perdre une ingestion précédente.
+> ⚠️ Si deux exécutions ont lieu le même jour avec le même nom de fichier, la seconde écrase la première. Utiliser un nom unique si nécessaire :
+> `@concat('electricity_raw_', formatDateTime(utcNow(),'yyyyMMddHHmm'), '.csv')`
 
 <p align="center">
   <img src="docs/images/expression_dynamic.png" alt="Expression dynamique ADF" width="850"/>
 </p>
-<p align="center"><em>Figure 11 — Configuration dynamique du répertoire de destination</em></p>
+<p align="center"><em>Figure 12 — Répertoire de destination dynamique</em></p>
 
 ### ✅ Critères de validation de l'étape 2
 
-- Le répertoire `raw` existe.
-- Les partitions année, mois et jour sont créées.
-- La date utilisée correspond à la date d'ingestion.
-- L'expression dynamique retourne le chemin attendu.
-- Le fichier CSV est enregistré dans la bonne partition.
+- Le répertoire `raw/YYYY/MM/DD/` existe et contient le CSV.
+- La date utilisée est la date d'ingestion.
+- L'expression dynamique renvoie le chemin attendu.
 
 ---
 
@@ -546,166 +348,113 @@ Le nom du fichier peut être conservé séparément dans le Dataset destination.
 
 ## 🎯 Objectif
 
-Configurer l'environnement Azure Machine Learning pour permettre l'accès aux données stockées dans ADLS Gen2 et exécuter les futurs traitements.
+Disposer d'un environnement Azure ML capable de lire le Data Lake et d'exécuter les traitements : **Workspace**, **Datastore**, **Compute Cluster**.
 
-Cette étape nécessite trois ressources principales :
+## 3.1 Créer le Workspace
 
-1. Azure Machine Learning Workspace.
-2. Datastore.
-3. Compute Cluster.
-
-## 3.1 Créer un Workspace Azure Machine Learning
-
-Un Workspace est l'espace central permettant de gérer les ressources d'un projet Machine Learning.
-
-Il permet notamment de gérer :
-
-- Les Data Assets.
-- Les Datastores.
-- Les environnements.
-- Les ressources de calcul.
-- Les expériences et les pipelines.
-
-### Procédure de création
-
-1. Ouvrir le portail Azure.
-2. Rechercher **Azure Machine Learning**.
-3. Cliquer sur **Create**.
-4. Sélectionner l'abonnement.
-5. Choisir le Resource Group.
-6. Donner un nom au Workspace : **Az_ML_Electricity** .
-7. Sélectionner une région compatible.
-8. Vérifier les ressources associées.
-9. Cliquer sur **Review + Create**.
-10. Attendre la fin du déploiement.
-11. Ouvrir le Workspace dans Azure ML Studio.
+1. Portail Azure → **Azure Machine Learning → Create → New workspace**.
+2. Abonnement, Resource Group, nom : **Az_ML_Electricity**, région **North Europe**.
+3. Laisser créer les ressources associées (stockage, Key Vault, Application Insights, Container Registry).
+4. **Review + Create**, puis **Launch studio**.
 
 <p align="center">
-  <img src="docs/images/search_az_ml.png" alt="Workspace Azure ML" width="850"/>
+  <img src="docs/images/search_az_ml.png" alt="Recherche Azure ML" width="850"/>
 </p>
 <p align="center">
-  <img src="docs/images/create_az_ml.png" alt="Workspace Azure ML" width="850"/>
+  <img src="docs/images/create_az_ml.png" alt="Création du workspace" width="850"/>
 </p>
 <p align="center">
   <img src="docs/images/AZ_ML_Electricity.png" alt="Workspace Azure ML" width="850"/>
 </p>
-<p align="center"><em>Figure 12 — Création du Workspace Azure Machine Learning</em></p>
+<p align="center"><em>Figure 13 — Création du Workspace Azure Machine Learning</em></p>
 
-## 3.2 Comprendre le Datastore
+## 3.2 Créer le Datastore
 
-Un Datastore est une ressource qui permet à Azure Machine Learning de se connecter à un emplacement de stockage externe.
+Un **Datastore** relie le workspace au stockage externe : il conserve les informations de connexion, pas les données.
 
-Dans ce projet, le Datastore sert de pont entre le Workspace Azure ML et le compte ADLS Gen2 contenant les fichiers CSV.
+Azure ML Studio → **Data → Datastores → Create** :
 
-Il ne copie pas nécessairement les données : il conserve les informations de connexion et de localisation.
+| Paramètre | Valeur |
+|---|---|
+| Nom | `ds_electricity_raw` |
+| Type | **Azure Data Lake Storage Gen2** |
+| Compte de stockage | celui du projet |
+| Système de fichiers (conteneur) | `electricity-data` |
+| Authentification | **Service Principal** (voir ci-dessous) |
 
-### Création du Datastore
+> Le conteneur est la racine du datastore ; le dossier `/raw/` est précisé dans le chemin du Data Asset (`raw/AAAA/MM/JJ/…`).
 
-1. Ouvrir Azure ML Studio.
-2. Sélectionner le Workspace.
-3. Accéder à **Data → Datastores**.
-4. Cliquer sur **Create**.
-5. Donner un nom au Datastore :
+### Authentification : pourquoi le Service Principal ?
 
-`ds_electricity_raw`
+Un datastore ADLS Gen2 n'accepte pas la clé de compte : seuls le **Service Principal** et l'identité (credential-less) sont proposés. Sans identifiants (« Authentication type : None »), les jobs lisent le stockage avec l'identité du cluster, qui n'a aucun droit → erreur **403 « This request is not authorized to perform this operation using this permission »**.
 
-6. Sélectionner le type de stockage correspondant à Azure Data Lake Storage Gen2.
-7. Sélectionner le compte de stockage.
-8. Sélectionner le conteneur `electricity-data`.
-9. Configurer le chemin de base si nécessaire.
-10. Choisir la méthode d'authentification.
-11. Enregistrer la configuration.
+Création du Service Principal :
 
-### Authentification
-
-Selon la configuration, le Datastore peut utiliser différentes méthodes d'authentification, notamment :
-
-- Account Key.
-- SAS Token.
-- Service Principal.
-- Identité managée, lorsque prise en charge et correctement configurée.
-
-Pour une authentification avec Service Principal, il faut notamment disposer de :
-
-- Tenant ID.
-- Client ID.
-- Client Secret.
-
-Le Service Principal doit également disposer des autorisations nécessaires sur le compte de stockage.
-
-Pour un accès en lecture aux fichiers, le rôle Azure RBAC `Storage Blob Data Reader` peut être attribué au niveau du Storage Account ou à un niveau de ressource approprié.
-
-**Important :** le rôle attribué doit correspondre à l'identité réellement utilisée par le Datastore. Il faut également vérifier les éventuelles restrictions réseau et les autorisations de l'espace de noms hiérarchique.
+1. **Microsoft Entra ID → App registrations → New registration** : `sp-electricity-forecast`.
+2. Noter le **Tenant ID** et le **Client ID**.
+3. **Certificates & secrets → New client secret** : copier immédiatement la **Value**.
+4. Compte de stockage → **IAM → Add role assignment** → **Storage Blob Data Reader** (ou *Contributor*) → membre : `sp-electricity-forecast`.
+5. Studio → `ds_electricity_raw` → **Update authentication** → *Service principal* → saisir Tenant ID, Client ID, Client secret.
+6. Attendre 5 à 10 minutes (propagation des rôles), puis tester avec l'onglet **Browse**.
 
 <p align="center">
   <img src="docs/images/create_datastore.png" alt="Configuration du Datastore" width="850"/>
 </p>
-<p align="center"><em>Figure 13 — Connexion entre Azure ML et ADLS Gen2 via le Datastore</em></p>
+<p align="center"><em>Figure 14 — Connexion Azure ML ↔ ADLS Gen2 via le Datastore</em></p>
 
 ## 3.3 Créer le Compute Cluster
 
-Un Compute Cluster est une ressource de calcul permettant d'exécuter les traitements de Machine Learning.
+Studio → **Compute → Compute clusters → New**.
 
-Il est utilisé pour lancer les composants et les tâches du pipeline sans dépendre de la machine locale.
-
-### Procédure de création
-
-1. Dans Azure ML Studio, ouvrir **Compute**.
-2. Sélectionner l'onglet **Compute clusters**.
-3. Cliquer sur **New**.
-4. Choisir une région compatible.
-5. Sélectionner la taille de la machine virtuelle demandée.
-6. Définir les paramètres du cluster.
-7. Valider la création.
-
-### Configuration utilisée dans le projet
-
-| Paramètre | Valeur |
+| Paramètre | Valeur (imposée par le brief) |
 |---|---|
+| Région | North Europe |
+| Type | CPU, niveau Dedicated |
 | Nom | `cpu-electricity-cluster` |
-| Taille de VM | `Standard_DS3_v2` |
-| Nombre de cœurs | 4 |
-| Mémoire | 8 Go |
-| Minimum de nœuds | 0 |
-| Maximum de nœuds | 1 |
-| Délai d'arrêt automatique | 120 secondes |
+| Taille de VM | **Standard_D11_v2** (2 vCPU, 14 Go RAM) |
+| Nombre minimal de nœuds | **0** |
+| Nombre maximal de nœuds | **1** |
+| Mise à l'échelle automatique | activée |
+| Idle seconds before scale down | 120 |
 
-### Comprendre les paramètres
+> ⚠️ Si le quota de la famille `Standard D11 v2` est indisponible sur l'abonnement, demander une augmentation de quota ; si aucune alternative n'est possible, **documenter ici la taille de VM réellement utilisée** et la raison.
 
-**Minimum Nodes = 0**
-
-Le cluster peut être arrêté lorsqu'aucun traitement n'est en cours.
-
-Cela permet de réduire les coûts de calcul.
-
-**Maximum Nodes = 1**
-
-Le cluster ne pourra pas dépasser un nœud de calcul dans cette configuration.
-
-**Idle Scale-down = 120 secondes**
-
-Après une période d'inactivité de 120 secondes, le cluster peut redescendre à zéro nœud.
-
-**Pourquoi utiliser un Compute Cluster ?**
-
-Il permet d'exécuter les traitements sur une ressource Cloud dédiée et de séparer l'environnement de calcul de l'environnement de développement local.
+- **Min = 0** : le cluster s'éteint sans traitement (réduction des coûts).
+- **Max = 1** : un seul nœud simultané.
+- Le premier job démarre le nœud (compter 2 à 5 minutes).
 
 <p align="center">
-  <img src="docs/images/create_cluster.png" alt="Compute Cluster" width="850"/>
+  <img src="docs/images/create_cluster.png" alt="Création du cluster" width="850"/>
 </p>
 <p align="center">
   <img src="docs/images/compute_cluster.png" alt="Compute Cluster" width="850"/>
 </p>
-<p align="center"><em>Figure 14 — Configuration du cluster de calcul Azure ML</em></p>
+<p align="center"><em>Figure 15 — Configuration du cluster de calcul</em></p>
 
 ### ✅ Critères de validation de l'étape 3
 
-- Le Workspace Azure ML est opérationnel.
-- Le Datastore pointe vers le bon compte de stockage.
-- L'accès aux données est autorisé.
-- Le test de connexion du Datastore est réussi, lorsqu'il est disponible.
-- Le Compute Cluster est créé.
-- La configuration du calcul respecte les exigences du projet.
+- Le Workspace est opérationnel (région North Europe).
+- Le Datastore pointe vers le conteneur et le **Browse** affiche `raw/`.
+- Le cluster respecte la configuration du brief.
+
+---
+
+# 🔐 4. Permissions et rôles (RBAC)
+
+| Identité | Rôle | Portée | Raison |
+|---|---|---|---|
+| Moi (utilisateur) | **Owner** | Abonnement | Création des ressources et attribution des rôles |
+| Moi (utilisateur) | **Storage Blob Data Contributor** | Compte de stockage | Parcourir et charger des fichiers (le rôle Owner seul ne donne pas l'accès aux données) |
+| Identité managée **Data Factory** | **Storage Blob Data Contributor** | Compte de stockage | Écrire les CSV dans `raw/` |
+| Identité managée **workspace Azure ML** | **Storage Blob Data Contributor / Reader** | Compte de stockage | Accès du workspace au Data Lake |
+| **Service Principal** du datastore | **Storage Blob Data Reader** | Compte de stockage | Lecture des CSV par les jobs du pipeline |
+
+**Comment attribuer un rôle :** ressource → **Access control (IAM)** → **Add → Add role assignment** → choisir le rôle → **Members** → sélectionner l'identité → **Review + assign**. Compter quelques minutes de propagation.
+
+<p align="center">
+  <img src="docs/images/iam_role_assignments.png" alt="Attributions de rôles IAM" width="850"/>
+</p>
+<p align="center"><em>Figure 16 — Attributions de rôles sur le compte de stockage</em></p>
 
 ---
 
@@ -713,121 +462,50 @@ Il permet d'exécuter les traitements sur une ressource Cloud dédiée et de sé
 
 ## 🎯 Objectif
 
-Enregistrer le fichier CSV stocké dans ADLS Gen2 comme une ressource de données réutilisable dans Azure Machine Learning.
-
-## 4.1 Comprendre le Data Asset
-
-Un Data Asset est une ressource enregistrée dans Azure ML qui permet de référencer un fichier ou un ensemble de données.
-
-Il facilite la gestion et la réutilisation des données dans différents traitements et pipelines.
-
-Il est important de distinguer :
+Enregistrer le CSV stocké dans ADLS Gen2 comme **ressource de données réutilisable** dans Azure ML.
 
 | Ressource | Rôle |
 |---|---|
-| Datastore | Définit la connexion au stockage |
-| Data Asset | Référence un fichier ou un ensemble de données |
-| Fichier CSV | Contient les données réelles |
+| Datastore | Connexion au stockage |
+| Data Asset | Référence vers un fichier ou un dossier |
+| Fichier CSV | Données réelles |
 
-## 4.2 Accéder à la création du Data Asset
+## 4.1 Création
 
-1. Ouvrir Azure ML Studio.
-2. Sélectionner le Workspace.
-3. Accéder à **Data**.
-4. Ouvrir l'onglet **Data assets**.
-5. Cliquer sur **Create**.
+Studio → **Data → Data assets → Create** :
+
+| Paramètre | Valeur |
+|---|---|
+| Nom | `electricity_raw_dataset` |
+| Type | **File (uri_file)** |
+| Source | From Azure ML datastore |
+| Datastore | `ds_electricity_raw` |
+| Chemin | `raw/2026/11/27/electricity_raw.csv` |
+
+> Si un composant du Designer refuse un `uri_file`, recréer le Data Asset en type **Tabular** (MLTable) sur le même chemin.
+
+URI de référence (le segment `/paths/` doit être conservé) :
+
+```text
+azureml://subscriptions/<subscription-id>/resourcegroups/<resource-group>/
+workspaces/Az_ML_Electricity/datastores/ds_electricity_raw/paths/raw/2026/11/27/electricity_raw.csv
+```
 
 <p align="center">
   <img src="docs/images/step-14-data-assets.png" alt="Page Data Assets" width="850"/>
 </p>
-<p align="center"><em>Figure 15 — Accès à la gestion des Data Assets</em></p>
-
-## 4.3 Configurer le Data Asset
-
-Sélectionner les paramètres suivants :
-
-**Name :**
-
-`electricity_raw_datasett`
-
-**Type :**
-
-`URI_FILE`
-
-Le type URI_FILE est adapté lorsque l'on souhaite référencer un fichier individuel.
-
-**Source :**
-
-Sélectionner l'option permettant d'utiliser un Datastore existant.
-
-**Datastore :**
-
-`ds_electricity_raw`
-
-**Path :**
-
-Sélectionner le fichier présent dans le Data Lake.
-
-Exemple :
-
-```text
-raw/2026/11/27/electricity_raw.csv
-```
-
-Le chemin doit correspondre à l'emplacement réel du fichier.
-
-## 4.4 Vérifier la ressource créée
-
-Après la création :
-
-1. Retourner dans **Data → Data assets**.
-2. Rechercher `electricity_raw_datasett`.
-3. Ouvrir la ressource.
-4. Vérifier son type.
-5. Vérifier le Datastore et le chemin du fichier.
-
-Une URI Azure ML peut prendre cette forme :
-
-```text
-azureml://subscriptions/<subscription-id>/
-resourcegroups/<resource-group>/
-workspaces/<workspace>/
-datastores/ds_electricity_raw/
-paths/raw/2026/11/27/electricity_raw.csv
-```
-
-**Attention :** il faut conserver le segment `/paths/` dans l'URI. Il ne faut pas le supprimer.
-
-Le Data Asset doit pointer vers le Datastore et le fichier réellement utilisés dans le projet.
-
 <p align="center">
-  <img src="docs/images/create_data_asset.png" alt="Détails du Data Asset" width="850"/>
+  <img src="docs/images/create_data_asset.png" alt="Création du Data Asset" width="850"/>
 </p>
 <p align="center">
-  <img src="docs/images/data_asset_config.png" alt="Détails du Data Asset" width="850"/>
+  <img src="docs/images/data_asset_config.png" alt="Configuration du Data Asset" width="850"/>
 </p>
-<p align="center"><em>Figure 16 — Détails et emplacement du Data Asset enregistré</em></p>
-
-### Vérification de l'accès aux données
-
-La création du Data Asset ne garantit pas nécessairement que tous les traitements pourront lire le fichier.
-
-Il faut vérifier :
-
-- L'existence du fichier dans ADLS Gen2.
-- L'exactitude du chemin.
-- La configuration du Datastore.
-- Les autorisations de l'identité utilisée.
-- L'accès au stockage depuis le contexte d'exécution Azure ML.
+<p align="center"><em>Figure 17 — Création du Data Asset</em></p>
 
 ### ✅ Critères de validation de l'étape 4
 
-- Le Data Asset est créé.
-- Le type URI_FILE est sélectionné.
-- Le Datastore utilisé est correct.
-- Le chemin du fichier est exact.
-- Le fichier existe dans le conteneur.
-- L'accès au fichier est correctement configuré.
+- Le Data Asset existe avec le bon datastore et le bon chemin.
+- Son contenu est lisible (onglet **Explore**).
 
 ---
 
@@ -835,358 +513,532 @@ Il faut vérifier :
 
 ## 🎯 Objectif
 
-Créer un pipeline dans Azure Machine Learning Designer afin d'organiser les traitements de données sous forme de composants connectés.
+Construire visuellement le pipeline d'entraînement en reliant des composants. Chaque composant représente une opération (nettoyage, transformation, entraînement…).
 
-Le pipeline permettra de construire progressivement un processus de préparation des données avant leur utilisation dans les modèles de Machine Learning.
+## 5.1 Créer le pipeline
 
-## 5.1 Comprendre Azure ML Designer
-
-Azure ML Designer est un outil visuel qui permet de construire des pipelines en reliant des composants.
-
-Chaque composant représente une opération particulière.
-
-Exemples :
-
-- Chargement des données.
-- Nettoyage des données.
-- Transformation des variables.
-- Entraînement d'un modèle.
-- Évaluation d'un modèle.
-
-Un pipeline permet donc d'organiser les différentes opérations et de gérer leur ordre d'exécution.
-
-## 5.2 Créer un nouveau pipeline
-
-1. Ouvrir Azure ML Studio.
-2. Accéder à **Designer**.
-3. Cliquer sur **New pipeline**.
-4. Choisir le type de pipeline adapté.
-
-Dans ce projet, le pipeline utilisé est un pipeline **Custom (v2)**.
-
-Il est important de distinguer Designer classique et les pipelines personnalisés v2 : leurs composants et leurs modes de gestion des données ne sont pas identiques.
+1. Studio → **Designer → New pipeline** (composants prédéfinis / *classic prebuilt components*).
+2. Nom : `PL_Electricity_Pipeline`.
+3. Paramètres du pipeline : **Compute cluster** → `cpu-electricity-cluster`.
 
 <p align="center">
   <img src="docs/images/create_pipeline.png" alt="Création du pipeline" width="850"/>
 </p>
-<p align="center"><em>Figure 17 — Création d'un nouveau pipeline Azure ML</em></p>
+<p align="center"><em>Figure 18 — Création du pipeline</em></p>
 
-## 5.3 Ajouter le Data Asset au pipeline
+## 5.2 Ajouter le Data Asset
 
-Le Data Asset créé à l'étape précédente constitue la source de données du pipeline.
-
-1. Ouvrir le canvas du pipeline.
-2. Accéder aux ressources de données disponibles.
-3. Ajouter le Data Asset `electricity_raw_datasett`.
-4. Vérifier que la ressource est bien présente dans le canvas.
-
-Le Data Asset permet de fournir le fichier CSV aux composants qui vont effectuer les traitements.
+Onglet **Data** (à gauche) → glisser `electricity_raw_dataset` dans le canvas.
 
 <p align="center">
-  <img src="docs/images/add_data_asset.png" alt="Ajout du Data Asset" width="850"/>
+  <img src="docs/images/add_data_asset.png" alt="Ajout du Data Asset au canvas" width="850"/>
 </p>
-<p align="center"><em>Figure 18 — Ajout du Data Asset dans le pipeline</em></p>
+<p align="center"><em>Figure 19 — Ajout du Data Asset dans le pipeline</em></p>
 
-## 5.4 Comprendre le fonctionnement des composants personnalisés
+## 5.3 Premier test : Summarize Data
 
-Dans un pipeline personnalisé v2, il est possible de créer ses propres composants Python.
-
-Un composant possède généralement :
-
-- Des entrées (*Inputs*).
-- Des sorties (*Outputs*).
-- Un script Python.
-- Un environnement d'exécution.
-- Une commande permettant de lancer le script.
-
-Cette approche permet de développer des traitements adaptés aux besoins du projet.
-
-## 5.5 Créer le composant Data Profiling
-
-Un premier composant personnalisé nommé `data_profiling` est développé pour analyser le dataset brut.
-
-### Objectif du composant
-
-Avant de nettoyer les données, il faut comprendre leur structure et identifier les problèmes éventuels.
-
-Le profilage permet de répondre à plusieurs questions :
-
-- Combien de lignes contient le dataset ?
-- Combien de colonnes sont disponibles ?
-- Quels sont les types des variables ?
-- Existe-t-il des valeurs manquantes ?
-- Existe-t-il des lignes dupliquées ?
-- Quelles sont les statistiques des variables numériques ?
-- Les dates sont-elles correctement interprétées ?
-
-### Structure du composant
-
-```text
-data_profiling/
-│
-├── component.yaml
-│
-└── data_profiling.py
-```
-
-**Fichier `data_profiling.py`**
-
-Ce script contient la logique Python qui lit le fichier CSV, analyse les données et génère un rapport JSON.
-
-**Fichier `component.yaml`**
-
-Ce fichier décrit le composant pour Azure ML :
-
-- Son nom.
-- Sa version.
-- Ses entrées.
-- Ses sorties.
-- Son environnement.
-- Sa commande d'exécution.
-
-### Entrée du composant
-
-```text
-input_data
-```
-
-Type : `uri_file`
-
-Il représente le fichier CSV à analyser.
-
-### Sortie du composant
-
-```text
-output_report
-```
-
-Type : `uri_file`
-
-Elle représente le rapport JSON généré par le script.
-
-### Exemple de résultat attendu
-
-```json
-{
-  "dataset_info": {
-    "rows": 145366,
-    "columns": 2
-  },
-  "columns": {
-    "Datetime": {
-      "dtype": "object",
-      "missing_values": 0
-    },
-    "PJME_MW": {
-      "dtype": "float64",
-      "missing_values": 0
-    }
-  },
-  "duplicates": 4
-}
-```
-
-Ces valeurs sont illustratives : les résultats réels doivent être ceux obtenus lors de l'exécution sur le dataset.
-
-## 5.6 Enregistrer le composant dans Azure ML
-
-1. Ouvrir Azure ML Studio.
-2. Accéder à **Assets → Components**.
-3. Cliquer sur **New component**.
-4. Choisir l'option permettant d'importer un composant depuis un fichier ZIP ou un dossier.
-5. Sélectionner le package contenant `component.yaml` et `data_profiling.py`.
-6. Vérifier les informations du composant.
-7. Enregistrer le composant.
-
-Après l'enregistrement, il doit apparaître dans la liste des composants disponibles.
+Un premier test avec **Summarize Data** relié au Data Asset permet de vérifier que le montage des données fonctionne avant d'aller plus loin. Le message *« The pipeline looks good, you can submit or publish now »* confirme la validité du graphe.
 
 <p align="center">
-  <img src="docs/images/step-18-custom-component.png" alt="Composant Data Profiling" width="850"/>
+  <img src="docs/images/Capture_d_écran_2026-11-27_120343.png" alt="Validation du graphe" width="850"/>
 </p>
-<p align="center"><em>Figure 19 — Enregistrement du composant personnalisé Data Profiling</em></p>
-
-## 5.7 Ajouter le composant au pipeline
-
-1. Ouvrir le pipeline Custom v2.
-2. Ajouter le composant `data_profiling`.
-3. Sélectionner le composant dans le canvas.
-4. Connecter le Data Asset à l'entrée `input_data`.
-5. Sélectionner le Compute Cluster `cpu-electricity-cluster`.
-6. Vérifier que la sortie `output_report` est configurée.
-
-Le flux logique devient :
-
-```text
-electricity_raw_datasett
-          |
-          ▼
-    data_profiling
-          |
-          ▼
-     output_report
-       (JSON)
-```
-
-<p align="center">
-  <img src="docs/images/step-19-designer-pipeline.png" alt="Pipeline Data Profiling" width="900"/>
-</p>
-<p align="center"><em>Figure 20 — Connexion du Data Asset au composant Data Profiling</em></p>
-
-## 5.8 Exécuter et vérifier le pipeline
-
-Avant de lancer l'exécution :
-
-1. Vérifier la connexion entre le Data Asset et le composant.
-2. Vérifier les paramètres d'entrée.
-3. Vérifier le Compute Cluster sélectionné.
-4. Soumettre le pipeline.
-5. Accéder aux détails du Job.
-6. Vérifier son statut.
-
-Les statuts possibles incluent notamment :
-
-| Statut | Signification |
-|---|---|
-| Preparing | Préparation de l'exécution |
-| Running | Traitement en cours |
-| Completed | Exécution terminée avec succès |
-| Failed | Échec de l'exécution |
-
-Lorsque le Job est terminé avec succès :
-
-1. Ouvrir les détails du composant.
-2. Consulter ses sorties.
-3. Accéder à `output_report`.
-4. Vérifier la génération du fichier JSON.
-5. Examiner les statistiques obtenues.
-
-<p align="center">
-  <img src="docs/images/step-20-pipeline-execution.png" alt="Exécution du pipeline" width="850"/>
-</p>
-<p align="center"><em>Figure 21 — Exécution du pipeline et vérification des résultats</em></p>
-
-### ⚠️ Problèmes possibles lors du montage des données
-
-Une erreur `Failed to mount URI` indique qu'Azure ML n'arrive pas à rendre la ressource de données accessible au composant.
-
-Les vérifications principales sont :
-
-1. Vérifier que le fichier existe réellement dans ADLS Gen2.
-2. Vérifier le chemin du Data Asset.
-3. Vérifier le Datastore associé.
-4. Vérifier les autorisations de l'identité utilisée par le Datastore.
-5. Vérifier les éventuelles restrictions réseau.
-6. Vérifier que le Data Asset utilisé dans le pipeline est bien celui qui a été configuré.
-
-Il faut notamment s'assurer que l'URI référence le bon Datastore :
-
-```text
-.../datastores/ds_electricity_raw/paths/raw/...
-```
-
-La présence du bon nom dans l'URI ne suffit pas à garantir que le montage fonctionnera : les permissions et l'existence du fichier doivent également être vérifiées.
+<p align="center"><em>Figure 20 — Validation du premier graphe (Data Asset → Summarize Data)</em></p>
 
 ### ✅ Critères de validation de l'étape 5
 
-- Le pipeline Custom v2 est créé.
-- Le Data Asset est ajouté au canvas.
-- Le composant `data_profiling` est enregistré.
-- Le Data Asset est connecté à `input_data`.
-- Le Compute Cluster est sélectionné.
-- Le pipeline est soumis.
-- Le Job se termine avec le statut Completed.
-- Le rapport JSON est généré et consultable.
+- Le pipeline est créé et le cluster sélectionné.
+- Le Data Asset est connecté à Summarize Data et le job s'exécute sans erreur d'accès.
 
 ---
 
-# 📈 4. Étapes suivantes du projet
+# ÉTAPE 6 — Nettoyage des données
 
-Après la mise en place de l'ingestion, du stockage et du premier composant de profilage, le projet continuera avec les étapes suivantes.
+## 🎯 Objectif
 
-| Étape | Objectif |
+Profiler le dataset, puis traiter les valeurs manquantes, les doublons et corriger les types, avant le feature engineering.
+
+Chaîne de composants :
+
+```text
+electricity_raw_dataset ─┬─► Summarize Data
+                         └─► Clean Missing Data ► Remove Duplicate Rows ► Edit Metadata
+```
+
+## 6.1 Summarize Data
+
+Composant **Summarize Data** relié au Data Asset : il produit les statistiques descriptives (comptage, valeurs manquantes, moyenne, écart-type, min, max, quartiles).
+
+## 6.2 Clean Missing Data
+
+| Paramètre | Valeur |
 |---|---|
-| 06 — Data Cleaning | Traiter les valeurs manquantes, les doublons et les anomalies |
-| 07 — Data Validation | Vérifier la qualité et la cohérence des données |
-| 08 — Feature Engineering | Créer les variables temporelles et les variables retardées |
-| 09 — Model Training | Entraîner plusieurs modèles de prévision |
-| 10 — Model Evaluation | Comparer les performances des modèles |
-| 11 — Pipeline End-to-End | Organiser et automatiser le processus complet |
+| Columns to be cleaned | `PJME_MW` |
+| Minimum missing value ratio | `0.0` |
+| Maximum missing value ratio | `1.0` |
+| Cleaning mode | **Remove entire row** |
 
-## 4.1 Nettoyage des données
+**Justification :** il s'agit d'une série temporelle horaire. Remplacer une mesure manquante par une moyenne ou une médiane créerait une consommation artificielle qui fausserait les cycles journaliers. Supprimer la ligne conserve uniquement des mesures réelles.
 
-Le nettoyage consistera à traiter les problèmes identifiés lors du profilage.
+<p align="center">
+  <img src="docs/images/clean_data_missing.png" alt="Clean Missing Data" width="850"/>
+</p>
+<p align="center"><em>Figure 21 — Configuration de Clean Missing Data</em></p>
 
-Les opérations pourront inclure :
+## 6.3 Remove Duplicate Rows
 
-- Gestion des valeurs manquantes.
-- Suppression des doublons.
-- Vérification des dates.
-- Traitement des anomalies.
-- Préparation des colonnes pour la modélisation.
+| Paramètre | Valeur |
+|---|---|
+| Key column selection | `Datetime`, `PJME_MW` |
+| Retain first duplicate row | `True` |
 
-## 4.2 Ingénierie des variables
+Une ligne n'est supprimée que si l'horodatage **et** la consommation sont identiques (doublon exact). Les doublons proviennent souvent d'un chargement répété ou du changement d'heure.
 
-Pour une série temporelle, les variables pourront inclure :
+<p align="center">
+  <img src="docs/images/Remove_duplicate_rows.png" alt="Remove Duplicate Rows" width="850"/>
+</p>
+<p align="center"><em>Figure 22 — Configuration de Remove Duplicate Rows</em></p>
 
-- Heure.
-- Jour de la semaine.
-- Mois.
-- Année.
-- Retards de consommation (`lag_24`, `lag_168`).
-- Moyennes mobiles.
+## 6.4 Edit Metadata
 
-## 4.3 Entraînement et évaluation
+| Paramètre | Valeur |
+|---|---|
+| Column | `Datetime` |
+| Data type | **DateTime** |
+| DateTime format | `yyyy-MM-dd HH:mm:ss` |
+| Categorical / Fields | Unchanged |
 
-Plusieurs modèles seront étudiés et comparés à l'aide de métriques adaptées à la régression :
+Le CSV est lu avec une date au format texte : cette étape la convertit en vrai type date.
 
-- MAE.
-- RMSE.
-- R².
-- MAPE, lorsque son utilisation est pertinente.
+<p align="center">
+  <img src="docs/images/Edit_metadata.png" alt="Edit Metadata" width="850"/>
+</p>
+<p align="center"><em>Figure 23 — Conversion de Datetime au format DateTime</em></p>
+
+### ✅ Critères de validation de l'étape 6
+
+- Les statistiques descriptives sont consultables.
+- Aucune valeur manquante ni doublon exact ne subsiste.
+- `Datetime` est de type DateTime.
 
 ---
 
-# 📊 5. Suivi global de l'avancement
+# ÉTAPE 7 — Feature Engineering
+
+## 🎯 Objectif
+
+Créer des variables temporelles qui permettent au modèle d'apprendre les cycles de consommation (heure, jour, saison).
+
+Composant **Execute Python Script**, relié à la sortie d'**Edit Metadata** (entrée `Dataset1`) :
+
+```python
+import pandas as pd
+
+def azureml_main(dataframe1=None, dataframe2=None):
+    # Copier le dataset
+    df = dataframe1.copy()
+
+    df['Datetime'] = pd.to_datetime(df['Datetime'])
+
+    # Extraction des variables temporelles
+    df['Hour'] = df['Datetime'].dt.hour
+    df['DayOfWeek'] = df['Datetime'].dt.dayofweek
+    df['Month'] = df['Datetime'].dt.month
+    df['Quarter'] = df['Datetime'].dt.quarter
+    df['Year'] = df['Datetime'].dt.year
+    df['DayOfYear'] = df['Datetime'].dt.dayofyear
+
+    return df,
+```
+
+| Variable | Description | Valeurs |
+|---|---|---|
+| `Hour` | Heure de la journée | 0 à 23 |
+| `DayOfWeek` | Jour de la semaine (lundi = 0) | 0 à 6 |
+| `Month` | Mois | 1 à 12 |
+| `Quarter` | Trimestre | 1 à 4 |
+| `Year` | Année | — |
+| `DayOfYear` | Jour de l'année | 1 à 366 |
+
+> La virgule finale dans `return df,` est obligatoire : Azure ML attend une séquence de DataFrames.
+> Les variables `lag_24`, `lag_168` et `roll_24` de la Phase 1 ne sont **pas** reprises ici : elles supposent l'historique des dernières valeurs, indisponible lors d'une prédiction temps réel à partir de la seule date.
+
+<p align="center">
+  <img src="docs/images/feature_extraction.png" alt="Script de feature engineering" width="850"/>
+</p>
+<p align="center"><em>Figure 24 — Script Python d'extraction des variables temporelles</em></p>
+
+### ✅ Critères de validation de l'étape 7
+
+- Les six colonnes temporelles apparaissent dans la sortie du composant (*Preview data*).
+
+---
+
+# ÉTAPE 8 — Préparation pour l'entraînement
+
+## 🎯 Objectif
+
+Sélectionner les colonnes utiles, trier chronologiquement, puis séparer 80 % entraînement / 20 % test **sans mélanger le temps**.
+
+```text
+Execute Python Script (features) ► Select Columns ► Execute Python Script (tri) ► Split Data
+```
+
+## 8.1 Select Columns in Dataset
+
+Colonnes conservées : `Datetime, PJME_MW, Hour, DayOfWeek, Month, Quarter, Year, DayOfYear`.
+
+<p align="center">
+  <img src="docs/images/select_columns_dataset.png" alt="Select Columns in Dataset" width="850"/>
+</p>
+<p align="center"><em>Figure 25 — Sélection des colonnes pertinentes</em></p>
+
+## 8.2 Tri chronologique (Execute Python Script)
+
+Un split chronologique n'a de sens que si les lignes sont triées par date :
+
+```python
+import pandas as pd
+
+def azureml_main(dataframe1=None, dataframe2=None):
+    df = dataframe1.copy()
+
+    # Trier les observations par date croissante
+    df = df.sort_values(by='Datetime', ascending=True)
+
+    # Réinitialiser les index
+    df = df.reset_index(drop=True)
+
+    return df,
+```
+
+<p align="center">
+  <img src="docs/images/Sort_rows.png" alt="Tri chronologique" width="850"/>
+</p>
+<p align="center"><em>Figure 26 — Tri des observations par date croissante</em></p>
+
+## 8.3 Split Data
+
+| Paramètre | Valeur |
+|---|---|
+| Splitting mode | **Split Rows** |
+| Fraction of rows in the first output dataset | **0.8** |
+| Randomized split | **False** (indispensable : ordre chronologique) |
+| Random seed | 0 |
+| Stratified split | False |
+
+- **Sortie 1 (80 %)** : les observations les plus anciennes → entraînement.
+- **Sortie 2 (20 %)** : les observations les plus récentes → test.
+
+**Vérification de la chronologie :** après exécution, clic droit sur chaque sortie → **Preview data**. La **date maximale** de l'ensemble d'entraînement doit être **antérieure** à la date minimale de l'ensemble de test.
+
+<p align="center">
+  <img src="docs/images/split_data.png" alt="Split Data" width="850"/>
+</p>
+<p align="center"><em>Figure 27 — Séparation chronologique 80 % / 20 %</em></p>
+
+<p align="center">
+  <img src="docs/images/split_check_train.png" alt="Aperçu entraînement" width="420"/>
+  <img src="docs/images/split_check_test.png" alt="Aperçu test" width="420"/>
+</p>
+<p align="center"><em>Figure 28 — Contrôle : le test est postérieur à l'entraînement</em></p>
+
+### ✅ Critères de validation de l'étape 8
+
+- Les données sont triées par `Datetime`.
+- Le split est non aléatoire, 80/20.
+- La dernière date du train précède la première date du test.
+
+---
+
+# ÉTAPE 9 — Entraînement du modèle
+
+## 🎯 Objectif
+
+Entraîner un modèle de régression pour prédire `PJME_MW` à partir des variables temporelles, puis générer des prédictions sur le jeu de test.
+
+## 9.1 Linear Regression + Train Model
+
+- Composant **Linear Regression** → sortie `Untrained model` vers l'entrée gauche de **Train Model**.
+- Sortie 1 de **Split Data** (80 %) → entrée `Dataset` de **Train Model**.
+- **Label column** : `PJME_MW`.
+
+> ⚠️ **Colonne `Datetime`** : une régression linéaire n'accepte que des variables numériques. Si le job échoue sur le type de `Datetime`, ajouter ce `drop` à la fin du script de tri avant `return` :
+> `df = df.drop(columns=['Datetime'])`
+> (en contrepartie, la date n'apparaît plus dans la sortie scorée).
+
+<p align="center">
+  <img src="docs/images/Train_model.png" alt="Train Model" width="850"/>
+</p>
+<p align="center"><em>Figure 29 — Configuration de Train Model</em></p>
+
+## 9.2 Score Model
+
+- `Trained model` (sortie de Train Model) → entrée gauche de **Score Model**.
+- Sortie 2 de **Split Data** (20 %) → entrée `Dataset` de **Score Model**.
+- *Append score columns to output* : **True**.
+
+La sortie contient les colonnes d'origine et la colonne prédite **`Scored Labels`**.
+
+<p align="center">
+  <img src="docs/images/Score_mode.png" alt="Score Model" width="850"/>
+</p>
+<p align="center"><em>Figure 30 — Configuration de Score Model</em></p>
+
+## 9.3 Soumettre le pipeline
+
+1. **Configure & Submit** → créer un nouvel *experiment* (`exp_electricity_forecast`).
+2. Choisir le cluster `cpu-electricity-cluster`.
+3. **Submit**. Le premier démarrage du nœud prend quelques minutes.
+4. Suivre l'exécution dans **Jobs** ; en cas d'erreur, ouvrir le composant → **Outputs + logs** (`std_log.txt`, `70_driver_log.txt`).
+
+<p align="center">
+  <img src="docs/images/pipeline_complete.png" alt="Pipeline complet" width="900"/>
+</p>
+<p align="center">
+  <img src="docs/images/job_completed.png" alt="Job terminé" width="900"/>
+</p>
+<p align="center"><em>Figure 31 — Pipeline complet et job terminé avec succès</em></p>
+
+### ✅ Critères de validation de l'étape 9
+
+- Le modèle est entraîné sur les 80 % les plus anciens.
+- `Score Model` produit `Scored Labels` sur le jeu de test.
+
+---
+
+# ÉTAPE 10 — Évaluation du modèle
+
+## 🎯 Objectif
+
+Mesurer la qualité des prévisions sur des données **jamais vues** (les 20 % les plus récents) et identifier les limites du modèle.
+
+## 10.1 Evaluate Model
+
+Relier la sortie `Scored dataset` de **Score Model** à l'entrée `Scored dataset` de **Evaluate Model**, puis resoumettre. Clic droit → **Preview evaluation results**.
+
+Métriques fournies par le composant :
+
+| Métrique | Interprétation |
+|---|---|
+| **MAE** | Erreur absolue moyenne, en MW |
+| **RMSE** | Racine de l'erreur quadratique moyenne, en MW (pénalise les grosses erreurs) |
+| **Relative Absolute Error / Relative Squared Error** | Erreur relative par rapport à un modèle qui prédit la moyenne |
+| **Coefficient of Determination (R²)** | Part de la variance expliquée (1 = parfait) |
+
+<p align="center">
+  <img src="docs/images/evaluate_model_results.png" alt="Résultats Evaluate Model" width="850"/>
+</p>
+<p align="center"><em>Figure 32 — Résultats d'Evaluate Model</em></p>
+
+## 10.2 Calcul du MAPE (Execute Python Script)
+
+Le MAPE n'est pas fourni nativement. Ajouter un **Execute Python Script** relié à la sortie de **Score Model** :
+
+```python
+import pandas as pd
+
+def azureml_main(dataframe1=None, dataframe2=None):
+    df = dataframe1.copy()
+    y_true = df['PJME_MW']
+    y_pred = df['Scored Labels']
+
+    mape = (abs((y_true - y_pred) / y_true)).mean() * 100
+
+    return pd.DataFrame({'MAPE_percent': [mape]}),
+```
+
+## 10.3 Interprétation et limites
+
+À compléter avec vos résultats réels :
+
+| Métrique | Valeur obtenue |
+|---|---|
+| MAE | ... MW |
+| RMSE | ... MW |
+| R² | ... |
+| MAPE | ... % |
+
+Points d'analyse :
+
+- Une **régression linéaire** capte mal les relations **non linéaires** (par exemple le profil en cloche de la consommation au fil de la journée), car `Hour` ou `Month` sont traités comme des nombres croissants, pas comme des cycles.
+- Le modèle **ne connaît pas l'historique récent** (pas de `lag_24`, `lag_168`) : il prévoit à partir du calendrier uniquement, ce qui est moins précis que le modèle de la Phase 1.
+- Les **jours fériés**, la **météo** (température) et les événements exceptionnels ne sont pas pris en compte.
+- Le jeu de test, plus récent, peut présenter une **dérive** (évolution de la consommation dans le temps).
+- Pistes d'amélioration : encodage cyclique (sinus/cosinus), arbres de décision boostés (*Boosted Decision Tree Regression*), ajout de variables météo et de jours fériés.
+
+### ✅ Critères de validation de l'étape 10
+
+- Les métriques sont consultables et reportées dans le tableau.
+- L'analyse des limites est rédigée.
+
+---
+
+# ÉTAPE 11 — Enregistrement du modèle
+
+## 🎯 Objectif
+
+Enregistrer le modèle entraîné dans le registre Azure ML pour pouvoir le versionner, le retrouver et le déployer.
+
+1. Ouvrir le job terminé.
+2. Cliquer sur le composant **Train Model**.
+3. Panneau de droite → **Outputs + logs** → **Trained model** → **Register model** (selon la version du Studio).
+4. Nom : **`forecastingmodelv1`**.
+5. Valider, puis vérifier dans **Assets → Models** que `forecastingmodelv1` apparaît en **version 1**.
+
+<p align="center">
+  <img src="docs/images/register_model.png" alt="Enregistrement du modèle" width="850"/>
+</p>
+<p align="center">
+  <img src="docs/images/models_list.png" alt="Liste des modèles" width="850"/>
+</p>
+<p align="center"><em>Figure 33 — Modèle forecastingmodelv1 enregistré</em></p>
+
+### ✅ Critères de validation de l'étape 11
+
+- Le modèle `forecastingmodelv1` figure dans **Assets → Models**.
+
+---
+
+# ÉTAPE 12 — Pipeline d'inférence temps réel
+
+## 🎯 Objectif
+
+Transformer le pipeline d'entraînement en pipeline d'inférence : un service qui reçoit de nouvelles données et renvoie des prédictions, sans ré-entraîner le modèle.
+
+## 12.1 Création
+
+Dans le job d'entraînement terminé : **Create inference pipeline → Real-time inference pipeline**.
+
+Le Designer génère un pipeline simplifié contenant un **Web Service Input** et un **Web Service Output**.
+
+## 12.2 Simplification du pipeline
+
+À **conserver** :
+
+- **Web Service Input** (données reçues) puis **Edit Metadata** (type DateTime) ;
+- **Execute Python Script** de feature engineering (Hour, DayOfWeek, Month, Quarter, Year, DayOfYear) ;
+- **Select Columns in Dataset** (sans la colonne cible `PJME_MW`, inconnue lors de la prédiction) ;
+- le **modèle entraîné** (`forecastingmodelv1`) connecté à **Score Model** ;
+- **Web Service Output**.
+
+À **supprimer** :
+
+- Split Data, Train Model, Linear Regression, Evaluate Model ;
+- **Clean Missing Data**, **Remove Duplicate Rows** et le script de tri, qui n'ont de sens que pour l'entraînement.
+
+## 12.3 Validation
+
+**Submit** le pipeline d'inférence avec un exemple de données et vérifier que `Scored Labels` est produit. Le déploiement sur un *endpoint* en ligne est facultatif : il consomme un quota de machine virtuelle supplémentaire et doit être **supprimé** après les tests pour éviter des coûts.
+
+> Si l'option *Real-time inference pipeline* n'est pas disponible dans la version du Designer utilisée, documenter ici cette limite et décrire l'architecture attendue (schéma ci-dessus).
+
+<p align="center">
+  <img src="docs/images/inference_pipeline.png" alt="Pipeline d'inférence temps réel" width="900"/>
+</p>
+<p align="center"><em>Figure 34 — Pipeline d'inférence temps réel</em></p>
+
+### ✅ Critères de validation de l'étape 12
+
+- Le pipeline d'inférence est généré et simplifié.
+- Les étapes d'entraînement sont retirées.
+- Une exécution de validation produit des prédictions.
+
+---
+
+# 🎁 BONUS — Interaction avec Azure ML via le SDK Python
+
+```python
+# pip install azure-ai-ml azure-identity
+from azure.ai.ml import MLClient
+from azure.identity import DefaultAzureCredential
+
+ml_client = MLClient(
+    DefaultAzureCredential(),
+    subscription_id="<SUBSCRIPTION_ID>",
+    resource_group_name="<RESOURCE_GROUP>",
+    workspace_name="Az_ML_Electricity",
+)
+
+# Lister les data assets
+for d in ml_client.data.list():
+    print("DATA :", d.name, d.version)
+
+# Lister les modèles et récupérer forecastingmodelv1
+for m in ml_client.models.list():
+    print("MODEL:", m.name)
+
+model = ml_client.models.get(name="forecastingmodelv1", version="1")
+print(model.id)
+
+# Lister les clusters de calcul
+for c in ml_client.compute.list():
+    print("COMPUTE:", c.name, c.type)
+```
+
+**Authentification :** exécuter `az login` avant le script, ou lancer le code depuis une *Compute Instance* du workspace. Le rôle **Contributor** (ou **AzureML Data Scientist**) sur le workspace est nécessaire.
+
+---
+
+# 🛡️ 5. Conformité RGPD
+
+- **Nature des données :** consommation électrique agrégée horaire, sans identifiant personnel. Avec des compteurs individuels, ce seraient des données personnelles (base légale, minimisation, pseudonymisation, durée de conservation, droits d'accès et de suppression).
+- **Localisation UE :** toutes les ressources sont en **North Europe**.
+- **Chiffrement :** au repos (par défaut sur Azure) et en transit (HTTPS / TLS 1.2).
+- **Contrôle d'accès :** RBAC avec le principe du **moindre privilège**, identités managées, accès anonyme désactivé, secret du Service Principal avec expiration.
+- **Traçabilité :** zone `raw` non modifiée et horodatée, journaux Data Factory et Azure ML, étiquettes (*tags*) sur les ressources.
+- **Pistes en production :** points de terminaison privés, Azure Policy, Microsoft Purview, règles de cycle de vie pour la rétention.
+
+---
+
+# 📊 6. Suivi global de l'avancement
 
 | Travail | Statut |
 |---|---|
-| Création du Storage Account | ✅ Terminé |
-| Création du conteneur ADLS Gen2 | ✅ Terminé |
-| Configuration d'Azure Data Factory | ✅ Terminé |
-| Ingestion du fichier CSV | ✅ Terminé |
-| Organisation du dossier Raw | ✅ Configuré |
-| Création du Workspace Azure ML | ✅ Terminé |
-| Configuration du Datastore | ✅ Configuré |
-| Création du Data Asset | ✅ Terminé |
-| Création du Compute Cluster | ✅ Terminé |
-| Développement du Data Profiling | ✅ Terminé |
-| Enregistrement du composant | ✅ Terminé |
-| Exécution réussie du Data Profiling | 🔄 En cours |
-| Data Cleaning | ⏳ À venir |
-| Data Validation | ⏳ À venir |
-| Feature Engineering | ⏳ À venir |
-| Entraînement des modèles | ⏳ À venir |
-| Évaluation des modèles | ⏳ À venir |
-| Pipeline End-to-End | ⏳ À venir |
+| Storage Account + conteneur ADLS Gen2 | ✅ Terminé |
+| Azure Data Factory + ingestion du CSV | ✅ Terminé |
+| Organisation `/raw/YYYY/MM/DD/` | ✅ Terminé |
+| Workspace, Datastore, Compute Cluster | ✅ Terminé |
+| Data Asset | ✅ Terminé |
+| Nettoyage (Clean Missing, Remove Duplicates, Edit Metadata) | ✅ Configuré |
+| Feature Engineering (Execute Python Script) | ✅ Configuré |
+| Select Columns, tri, Split Data 80/20 | ✅ Configuré |
+| Linear Regression, Train Model, Score Model | ✅ Configuré |
+| Exécution complète du pipeline | 🔄 En cours |
+| Evaluate Model + MAPE | ⏳ À faire |
+| Enregistrement `forecastingmodelv1` | ⏳ À faire |
+| Pipeline d'inférence temps réel | ⏳ À faire |
+| Bonus SDK | ⏳ Optionnel |
 
 ---
 
-# 📚 6. Ressources et documentation
+# 🧯 7. Problèmes rencontrés et solutions
 
-- [Documentation Azure Data Factory](https://learn.microsoft.com/azure/data-factory/)
-- [Documentation Azure Data Lake Storage Gen2](https://learn.microsoft.com/azure/storage/blobs/data-lake-storage-introduction)
-- [Documentation Azure Machine Learning](https://learn.microsoft.com/azure/machine-learning/)
-- [Documentation Azure ML Components](https://learn.microsoft.com/azure/machine-learning/how-to-create-component-pipeline-python)
-- [Documentation Pandas](https://pandas.pydata.org/docs/)
-- [Documentation Scikit-learn](https://scikit-learn.org/stable/)
+| Problème | Cause | Solution |
+|---|---|---|
+| `PermissionDenied` au montage du Data Asset | Datastore sans identifiants | Service Principal + rôle *Storage Blob Data Reader* |
+| Pas de « Account key » pour le datastore | Type ADLS Gen2 | Utiliser le Service Principal |
+| Erreur 403 juste après l'attribution du rôle | Propagation RBAC | Attendre 5 à 10 minutes |
+| Split non chronologique | Randomized split activé | Le mettre à `False` et trier avant |
+| `Datetime` mal interprété | Type texte | Edit Metadata (DateTime) |
+| `Datetime` refusé par le modèle | Colonne non numérique | La supprimer avant l'entraînement |
 
 ---
 
-# 👩‍💻 7. À propos du projet
+# 📚 8. Ressources
+
+- [Azure Data Factory](https://learn.microsoft.com/azure/data-factory/)
+- [Azure Data Lake Storage Gen2](https://learn.microsoft.com/azure/storage/blobs/data-lake-storage-introduction)
+- [Azure Machine Learning](https://learn.microsoft.com/azure/machine-learning/)
+- [Azure ML Designer](https://learn.microsoft.com/azure/machine-learning/concept-designer)
+- [Pandas](https://pandas.pydata.org/docs/) · [Scikit-learn](https://scikit-learn.org/stable/)
+
+---
+
+# 👩‍💻 9. À propos
 
 Projet individuel réalisé dans le cadre d'un apprentissage pratique autour de l'ingénierie des données, du Machine Learning, du Cloud Computing et du MLOps.
 
-**Objectif final :** concevoir une solution complète, reproductible et évolutive permettant de prévoir la consommation électrique à partir de données historiques.
+**Objectif final :** concevoir une solution complète, reproductible et conforme au RGPD pour prévoir la consommation électrique à partir de données historiques.
 
 <p align="center">
   <strong>⚡ De la donnée brute à la prévision intelligente.</strong>
