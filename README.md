@@ -492,9 +492,6 @@ workspaces/Az_ML_Electricity/datastores/ds_electricity_raw/paths/raw/2026/11/27/
 ```
 
 <p align="center">
-  <img src="docs/images/step-14-data-assets.png" alt="Page Data Assets" width="850"/>
-</p>
-<p align="center">
   <img src="docs/images/create_data_asset.png" alt="Création du Data Asset" width="850"/>
 </p>
 <p align="center">
@@ -540,7 +537,7 @@ Onglet **Data** (à gauche) → glisser `electricity_raw_dataset` dans le canvas
 Un premier test avec **Summarize Data** relié au Data Asset permet de vérifier que le montage des données fonctionne avant d'aller plus loin. Le message *« The pipeline looks good, you can submit or publish now »* confirme la validité du graphe.
 
 <p align="center">
-  <img src="docs/images/Capture_d_écran_2026-11-27_120343.png" alt="Validation du graphe" width="850"/>
+  <img src="docs/images/statistics.png" alt="Validation du graphe" width="850"/>
 </p>
 <p align="center"><em>Figure 20 — Validation du premier graphe (Data Asset → Summarize Data)</em></p>
 
@@ -604,7 +601,6 @@ Une ligne n'est supprimée que si l'horodatage **et** la consommation sont ident
 |---|---|
 | Column | `Datetime` |
 | Data type | **DateTime** |
-| DateTime format | `yyyy-MM-dd HH:mm:ss` |
 | Categorical / Fields | Unchanged |
 
 Le CSV est lu avec une date au format texte : cette étape la convertit en vrai type date.
@@ -792,10 +788,10 @@ La sortie contient les colonnes d'origine et la colonne prédite **`Scored Label
 4. Suivre l'exécution dans **Jobs** ; en cas d'erreur, ouvrir le composant → **Outputs + logs** (`std_log.txt`, `70_driver_log.txt`).
 
 <p align="center">
-  <img src="docs/images/pipeline_complete.png" alt="Pipeline complet" width="900"/>
+  <img src="docs/images/pipeline_complete (2).png" alt="Pipeline complet" width="900"/>
 </p>
 <p align="center">
-  <img src="docs/images/job_completed.png" alt="Job terminé" width="900"/>
+  <img src="docs/images/pipeline_runnned.png" alt="Job terminé" width="900"/>
 </p>
 <p align="center"><em>Figure 31 — Pipeline complet et job terminé avec succès</em></p>
 
@@ -885,6 +881,9 @@ Enregistrer le modèle entraîné dans le registre Azure ML pour pouvoir le vers
 4. Nom : **`forecastingmodelv1`**.
 5. Valider, puis vérifier dans **Assets → Models** que `forecastingmodelv1` apparaît en **version 1**.
 
+<p align="center">
+  <img src="docs/images/register_model1.png" alt="Enregistrement du modèle" width="850"/>
+</p>
 <p align="center">
   <img src="docs/images/register_model.png" alt="Enregistrement du modèle" width="850"/>
 </p>
